@@ -36,5 +36,26 @@
             </div>
         </div>
     </div>
+
+    <script>
+        $(function () {
+            const socket = io();
+            const $messageForm = $("#messageform");
+            const $message = $("#message");
+            const $chat = $("#chat");
+
+            // Send the typed message
+            $messageForm.submit(function (e) {
+                e.preventDefault(); // stop page reload
+                socket.emit("send message", $message.val());
+                $message.val(""); // clear box
+            });
+
+            // Show new messages
+            socket.on("new message", function (data) {
+                $chat.append($("<div>").addClass("well").text(data.msg));
+            });
+        });
+    </script>
 </body>
 </html>
