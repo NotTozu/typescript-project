@@ -25,7 +25,15 @@
             </div>
             <div class="col-md-8">
                 <div class="chat" id="chat"></div>
-                <form id="messageform">
+                <form id="nameform">
+                    <div class="form-group">
+                        <label>Your Name</label>
+                        <input type="text" class="form-control" id="name" maxlength="20" required>
+                    </div>
+                    <br>
+                    <input type="submit" class="btn btn-success" value="Join Chat">
+                </form>
+                <form id="messageform" style="display: none">
                     <div class="form-group">
                         <label>Enter Message</label>
                         <textarea class="form-control" id="message"></textarea>
@@ -40,9 +48,28 @@
     <script>
         $(function () {
             const socket = io();
+            const $nameForm = $("#nameform");
+            const $name = $("#name");
             const $messageForm = $("#messageform");
             const $message = $("#message");
             const $chat = $("#chat");
+            const $users = $("#users");
+            let myName = "";
+
+            // Join with a name
+            $nameForm.submit(function (e) {
+                e.preventDefault();
+                myName = $name.val().trim();
+                if (!myName) return;
+                socket.emit("set name", myName);
+                $nameForm.hide();
+                $messageForm.show();
+            });
+
+            // Rejoin after a reconnect
+            socket.on("connect", function () {
+                if (myName) socket.emit("set name", myName);
+            });
 
             // Send the typed message
             $messageForm.submit(function (e) {
@@ -53,7 +80,16 @@
 
             // Show new messages
             socket.on("new message", function (data) {
-                $chat.append($("<div>").addClass("well").text(data.msg));
+                const text = data.name + ": " + data.msg;
+                $chat.append($("<div>").addClass("well").text(text));
+            });
+
+            // Update online users
+            socket.on("user list", function (names) {
+                $users.empty();
+                names.forEach(function (name) {
+                    $users.append($("<li>").addClass("list-group-item").text(name));
+                });
             });
         });
     </script>

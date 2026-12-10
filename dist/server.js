@@ -6,21 +6,30 @@ const PORT = 3000;
 const app = express();
 const server = createServer(app);
 const io = new Server(server);
-const connections = [];
+const users = new Map(); // socket id -> name
+// Send the online names to everyone
+function sendUserList() {
+    io.emit("user list", [...users.values()]);
+}
 // Show the chat page
 app.get("/", (_req, res) => {
     res.sendFile(join(import.meta.dirname, "..", "index.html"));
 });
 io.on("connection", (socket) => {
-    connections.push(socket);
-    console.log(`Connected: ${connections.length} sockets`);
+    socket.on("set name", (name) => {
+        users.set(socket.id, name);
+        sendUserList();
+    });
     socket.on("disconnect", () => {
-        connections.splice(connections.indexOf(socket), 1);
-        console.log(`Disconnected: ${connections.length} sockets`);
+        users.delete(socket.id);
+        sendUserList();
     });
     // Send each message to everyone
     socket.on("send message", (data) => {
-        io.emit("new message", { msg: data });
+        const name = users.get(socket.id);
+        if (name) {
+            io.emit("new message", { name, msg: data });
+        }
     });
 });
 server.listen(PORT, () => {

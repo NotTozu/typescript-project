@@ -5,16 +5,19 @@ import { Server, Socket } from "socket.io";
 
 // Shape of a chat message
 interface ChatMessage {
+    name: string;
     msg: string;
 }
 
 // Events the browser sends
 interface ClientToServerEvents {
+    "set name": (name: string) => void;
     "send message": (data: string) => void;
 }
 
 // Events the server sends
 interface ServerToClientEvents {
+    "user list": (names: string[]) => void;
     "new message": (data: ChatMessage) => void;
 }
 
@@ -24,7 +27,12 @@ const PORT = 3000;
 const app = express();
 const server = createServer(app);
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(server);
-const connections: ChatSocket[] = [];
+const users = new Map<string, string>(); // socket id -> name
+
+// Send the online names to everyone
+function sendUserList(): void {
+    io.emit("user list", [...users.values()]);
+}
 
 // Show the chat page
 app.get("/", (_req, res) => {
@@ -32,17 +40,22 @@ app.get("/", (_req, res) => {
 });
 
 io.on("connection", (socket: ChatSocket) => {
-    connections.push(socket);
-    console.log(`Connected: ${connections.length} sockets`);
+    socket.on("set name", (name) => {
+        users.set(socket.id, name);
+        sendUserList();
+    });
 
     socket.on("disconnect", () => {
-        connections.splice(connections.indexOf(socket), 1);
-        console.log(`Disconnected: ${connections.length} sockets`);
+        users.delete(socket.id);
+        sendUserList();
     });
 
     // Send each message to everyone
     socket.on("send message", (data) => {
-        io.emit("new message", { msg: data });
+        const name = users.get(socket.id);
+        if (name) {
+            io.emit("new message", { name, msg: data });
+        }
     });
 });
 
