@@ -10,7 +10,55 @@
     <script src="/socket.io/socket.io.js"></script>
     <style>
         body {
-            margin-top: 30px;
+            min-height: 100vh;
+            padding-top: 40px;
+            background: linear-gradient(135deg, #1e3a8a, #6d28d9);
+        }
+
+        /* Cards */
+        .well, .col-md-8 {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+        h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* Green dot beside each user */
+        #users li::before {
+            content: "●";
+            color: #22c55e;
+            margin-right: 8px;
+        }
+
+        /* Message area */
+        #chat {
+            height: 50vh;
+            overflow-y: auto;
+            background: #f3f4f6;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+        #chat .well {
+            width: fit-content;
+            max-width: 80%;
+            padding: 8px 14px;
+            margin-bottom: 8px;
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+            overflow-wrap: anywhere;
+        }
+
+        textarea {
+            resize: none;
+        }
+        .btn {
+            width: 100%;
+            border-radius: 10px;
         }
     </style>
 </head>
@@ -82,6 +130,7 @@
             socket.on("new message", function (data) {
                 const text = data.name + ": " + data.msg;
                 $chat.append($("<div>").addClass("well").text(text));
+                $chat.scrollTop($chat[0].scrollHeight); // show newest
             });
 
             // Update online users
